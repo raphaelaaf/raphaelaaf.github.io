@@ -76,6 +76,10 @@ td.best{font-weight:600;color:var(--green)}
 .br.me .bt i{background:var(--flag)}.br:hover .n{text-decoration:underline}
 .st{display:flex;height:18px;border-radius:3px;overflow:hidden;background:var(--line)}.st i{display:block;height:100%}
 #vG .chips{margin-bottom:8px}#vG .rk{margin-bottom:8px}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}.acts button,.dl{font:600 14px var(--body);padding:7px 12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:6px;cursor:pointer;text-decoration:none;display:inline-block}.acts button:hover,.dl:hover{border-color:var(--green)}
+.sum{font-size:17px;margin:12px 0 0;padding:12px;border-left:4px solid var(--green);background:var(--bg)}
+.cg{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px}.cg label{display:grid;gap:4px;font-size:14px;color:var(--mute)}.cg select{font:16px var(--body);padding:8px;border:1px solid var(--line);border-radius:6px;background:var(--surf);color:var(--ink)}@media(max-width:560px){.cg{grid-template-columns:1fr}}
+.ct{min-width:0;font-size:16px}.ct th{cursor:default;position:static}.ct td.w{background:var(--flag);color:#1E0A00;font-weight:600}
 </style>
 </head>
 <body>
@@ -87,6 +91,7 @@ td.best{font-weight:600;color:var(--green)}
 <button id="tA" aria-pressed="true">Por atleta</button>
 <button id="tC" aria-pressed="false">Comparativo</button>
 <button id="tG" aria-pressed="false">Gráficos</button>
+<button id="tK" aria-pressed="false">Comparar</button>
 </div>
 <div id="vA" class="main">
 <div class="side">
@@ -101,6 +106,7 @@ td.best{font-weight:600;color:var(--green)}
 <p class="note">Clique em um atleta para abrir o detalhe. Cabeçalhos ordenam a tabela. Verde marca o melhor resultado de cada teste.</p>
 </div>
 <div id="vG" hidden></div>
+<div id="vK" hidden></div>
 <p class="note" id="foot"></p>
 </div>
 <script>
@@ -130,11 +136,11 @@ function ds(x){return x.t.ld.best!=null||x.t.lj.best!=null}
 function roster(){var l=P.filter(function(p){return (flt=="all"||p.has)&&(!qs||p.name.toLowerCase().indexOf(qs)>-1)&&(flt!="grp"||true)});
  var el=document.getElementById("roster");el.innerHTML=l.length?l.map(function(p){return '<li role="option" tabindex="0" data-n="'+p.n+'" aria-selected="'+(p.n==sel)+'" class="'+(p.has?"":"off")+'"><span>'+p.name+'</span><small>'+(p.has?(p.ov?p.ov+"º geral":"parcial"):"sem teste")+'</small></li>'}).join(""):'<li class="off">Nenhum atleta encontrado.</li>'}
 function chips(){document.getElementById("chips").innerHTML=[["res","Com resultados"],["all","Todos os 60"]].map(function(c){return '<button data-f="'+c[0]+'" aria-pressed="'+(flt==c[0])+'">'+c[1]+'</button>'}).join("")}
-function detail(){var p=P[sel-1],h='<h2>'+p.name+'</h2><div class="meta">Grupo '+p.g+' · nº '+p.n+(p.shirt!=null?' · camisa '+p.shirt:'')+' &nbsp;'+(p.has?'<span class="badge">'+(p.ov?p.ov+'º no geral de '+rated.length:'resultado parcial')+'</span>':'<span class="badge no">Sem resultados</span>')+'</div>';
+function detail(){var p=P[sel-1],h='<h2>'+p.name+'</h2><div class="meta">Grupo '+p.g+' · nº '+p.n+(p.shirt!=null?' · camisa '+p.shirt:'')+' &nbsp;'+(p.has?'<span class="badge">'+(p.ov?p.ov+'º no geral de '+rated.length:'resultado parcial')+'</span>':'<span class="badge no">Sem resultados</span>')+'</div>'+acts(p);
  if(!p.has){h+='<p class="empty">Este atleta não fez check-in e não tem resultados registrados na ficha.</p>';document.getElementById("det").innerHTML=h;return}
- h+=radar(p);T.forEach(function(t){var d=p.t[t.k],tr=d.all.map(function(v,i){return (t.a.length>1?'T'+(i+1)+' ':'')+f(v,t)}).join(' · ');
+ h+=summ(p)+radar(p);T.forEach(function(t){var d=p.t[t.k],tr=d.all.map(function(v,i){return (t.a.length>1?'T'+(i+1)+' ':'')+f(v,t)}).join(' · ');
   h+='<div class="test"><div class="th"><strong>'+t.n+'</strong>'+(d.best==null?'<span class="rk">Sem registro</span>':'<span class="big">'+f(d.best,t)+'<small>'+t.u+'</small></span>')+'</div>';
-  if(d.best!=null){h+='<div class="rk">'+d.rank+'º de '+d.of+' atletas · melhor do grupo: '+f(t.bestAll,t)+' '+t.u+'</div>'+(t.a.length>1?'<div class="tt">Tentativas: '+tr+'</div>':'');
+  if(d.best!=null){h+='<div class="rk">'+d.rank+'º de '+d.of+' atletas · melhor do grupo: '+f(t.bestAll,t)+' '+t.u+'</div><div class="rk">Média do grupo: '+fm(t.mean,t)+' · mediana: '+fm(t.med,t)+' · '+topTxt(d)+'</div>'+(t.a.length>1?'<div class="tt">Tentativas: '+tr+'</div>':'');
    var dots=data.filter(function(q){return q.t[t.k].best!=null}).map(function(q){var b=q.t[t.k].best,x=(t.lo?(t.max-b):(b-t.min))/(t.max-t.min)*100;return '<i class="'+(q.n==p.n?"me":"")+'" style="left:'+x.toFixed(1)+'%" title="'+q.name+': '+f(b,t)+'"></i>'}).join("");
    h+='<div class="track" aria-hidden="true">'+dots+'</div><div class="ends"><span>mais fraco do grupo</span><span>melhor do grupo</span></div>'}
   h+='</div>'});
@@ -147,9 +153,9 @@ function table(){var cols=[["name","Atleta"],["g","Grupo"],["ld","L Drill (s)"],
  var h="<thead><tr>"+cols.map(function(c){return '<th data-k="'+c[0]+'"'+(c[0]==sk?' aria-sort="'+(sd>0?"ascending":"descending")+'"':'')+'>'+c[1]+'</th>'}).join("")+"</tr></thead><tbody>";
  h+=l.map(function(p){return '<tr tabindex="0" data-n="'+p.n+'"><td>'+p.name+'</td><td>'+p.g+'</td>'+T.map(function(t){var d=p.t[t.k];return '<td'+(d.best!=null&&d.best==t.bestAll?' class="best"':'')+'>'+f(d.best,t)+'</td>'}).join("")+'<td>'+(p.ov?p.ov+"º":"—")+'</td></tr>'}).join("")+"</tbody>";
  document.getElementById("tbl").innerHTML=h}
-function show(v){["A","C","G"].forEach(function(k){document.getElementById("v"+k).hidden=v!=k;document.getElementById("t"+k).setAttribute("aria-pressed",v==k)});if(v=="C")table();if(v=="G")graf()}
-function pick(n){sel=+n;roster();detail();show("A");if(window.innerWidth<=820)document.getElementById("det").scrollIntoView({block:"start"})}
-document.getElementById("tA").onclick=function(){show("A")};document.getElementById("tC").onclick=function(){show("C")};document.getElementById("tG").onclick=function(){show("G")};
+function show(v){["A","C","G","K"].forEach(function(k){document.getElementById("v"+k).hidden=v!=k;document.getElementById("t"+k).setAttribute("aria-pressed",v==k)});if(v=="C")table();if(v=="G")graf();if(v=="K")cmp()}
+function pick(n){sel=+n;hset(n);roster();detail();show("A");if(window.innerWidth<=820)document.getElementById("det").scrollIntoView({block:"start"})}
+document.getElementById("tA").onclick=function(){show("A")};document.getElementById("tC").onclick=function(){show("C")};document.getElementById("tG").onclick=function(){show("G")};document.getElementById("tK").onclick=function(){ca=P[sel-1].has?sel:rated[0].n;cb="best";show("K")};
 document.getElementById("q").oninput=function(e){qs=e.target.value.trim().toLowerCase();roster()};
 document.getElementById("chips").onclick=function(e){var b=e.target.closest("button");if(b){flt=b.dataset.f;chips();roster()}};
 document.getElementById("roster").onclick=function(e){var li=e.target.closest("li[data-n]");if(li)pick(li.dataset.n)};
@@ -173,7 +179,32 @@ function gEv(){return T.filter(function(t){return t.a.length>1}).map(function(t)
 function graf(){document.getElementById("vG").innerHTML='<div class="card gc"><h3>Ranking por teste</h3>'+gRank()+'</div><div class="card gc"><h3>Presença por grupo</h3>'+gPres()+'</div><div class="card gc"><h3>1ª tentativa × 2ª tentativa</h3>'+gEv()+'</div>'}
 document.getElementById("vG").onclick=function(e){var b=e.target.closest("button[data-t]");if(b){gt=b.dataset.t;graf();return}var r=e.target.closest(".br[data-n]");if(r)pick(r.dataset.n)};
 document.getElementById("vG").onkeydown=function(e){var r=e.target.closest(".br[data-n]");if(r&&e.key=="Enter")pick(r.dataset.n)};
-sel=rated[0].n;chips();roster();detail();
+T.forEach(function(t){var v=data.map(function(p){return p.t[t.k].best}).filter(function(x){return x!=null}).sort(function(a,b){return a-b}),m=v.length>>1;t.mean=v.reduce(function(a,b){return a+b},0)/v.length;t.med=v.length%2?v[m]:(v[m-1]+v[m])/2});
+function fm(v,t){return t.k=="ap"?v.toFixed(1).replace(".",","):f(v,t)}
+function topTxt(d){return d.rank==1?"você é o melhor do grupo":"você está entre os "+Math.ceil(d.rank/d.of*20)*5+"% melhores"}
+function hset(n){try{history.replaceState(null,"","#atleta-"+n)}catch(e){try{location.hash="atleta-"+n}catch(e2){}}}
+function acts(p){return '<div class="acts"><button data-act="cp">Copiar link deste atleta</button>'+(p.has?'<button data-act="cmp">Comparar com outro</button><button data-act="card">Gerar cartão</button>':'')+'</div><div class="rk" id="cp"></div><div id="cardbox"></div>'}
+function summ(p){var l=T.map(function(t){return{t:t,s:pc(p,t),d:p.t[t.k]}}).filter(function(o){return o.s!=null});if(l.length<2)return"";l.sort(function(a,b){return b.s-a.s});var a=l[0],z=l[l.length-1];
+ return '<p class="sum"><b>'+p.name.split(" ")[0]+'</b>, seu melhor teste foi o '+a.t.n+' ('+a.d.rank+'º de '+a.d.of+'). '+(a.s>z.s?'O ponto a melhorar é o '+z.t.n+' ('+z.d.rank+'º de '+z.d.of+'). ':'')+(p.ov?'Na média dos testes você está em '+p.ov+'º de '+rated.length+'.':'')+'</p>'}
+function copyLink(){var u=location.href.split("#")[0]+"#atleta-"+sel,el=document.getElementById("cp");function sh(){el.textContent="Copie este link: "+u}try{navigator.clipboard.writeText(u).then(function(){el.textContent="Link copiado: "+u},sh)}catch(e){sh()}}
+var ca=null,cb="best";
+function cmp(){var ops=data.slice().sort(function(a,b){return a.name.localeCompare(b.name)});function opt(v,cur){return '<option value="'+v+'"'+(v==cur?" selected":"")+'>'+(v=="best"?"Melhor marca de cada teste (grupo)":P[v-1].name)+'</option>'}
+ var A=P[ca-1],B=cb=="best"?null:P[cb-1],h='<div class="card"><div class="cg"><label>Atleta<select id="sa">'+ops.map(function(p){return opt(p.n,ca)}).join("")+'</select></label><label>Comparar com<select id="sb">'+opt("best",cb)+ops.map(function(p){return opt(p.n,cb)}).join("")+'</select></label></div><table class="ct"><thead><tr><th></th><th>'+A.name.split(" ")[0]+'</th><th>'+(B?B.name.split(" ")[0]:"Melhor do grupo")+'</th></tr></thead><tbody>';
+ T.forEach(function(t){var a=A.t[t.k].best,b=B?B.t[t.k].best:t.bestAll,ok=a!=null&&b!=null,wa=ok&&(t.lo?a<=b:a>=b),wb=ok&&(t.lo?b<=a:b>=a);h+='<tr><td>'+t.n+'</td><td class="'+(wa?"w":"")+'">'+f(a,t)+(a!=null?' '+t.u:'')+'</td><td class="'+(wb?"w":"")+'">'+f(b,t)+(b!=null?' '+t.u:'')+'</td></tr>'});
+ document.getElementById("vK").innerHTML=h+'</tbody></table><p class="rk">Em laranja, o melhor resultado de cada linha.</p></div>'}
+document.getElementById("vK").onchange=function(e){if(e.target.id=="sa")ca=+e.target.value;if(e.target.id=="sb")cb=e.target.value=="best"?"best":+e.target.value;cmp()};
+document.getElementById("det").onclick=function(e){var b=e.target.closest("button[data-act]");if(!b)return;var a=b.dataset.act;if(a=="cp")copyLink();else if(a=="cmp"){ca=sel;cb="best";show("K")}else if(a=="card")mkCard()};
+var FN="'Barlow Condensed','Arial Narrow',Arial,sans-serif";
+function mkCard(){(document.fonts?document.fonts.ready:Promise.resolve()).then(function(){var p=P[sel-1],c=document.createElement("canvas"),lg=document.querySelector(".logo"),x,lw=380,lh,s=104,y0;c.width=1080;c.height=1920;x=c.getContext("2d");lh=lw*lg.naturalHeight/lg.naturalWidth;
+ x.fillStyle="#542052";x.fillRect(0,0,1080,1920);x.fillStyle="#FD6724";x.fillRect(0,0,1080,18);x.drawImage(lg,(1080-lw)/2,90,lw,lh);
+ x.textAlign="center";x.fillStyle="#CCD4C7";x.font="600 48px "+FN;x.fillText("Tryout Ceará Sabres",540,90+lh+80);
+ x.fillStyle="#fff";do{x.font="700 "+s+"px "+FN;s-=4}while(x.measureText(p.name).width>940&&s>44);x.fillText(p.name,540,90+lh+200);
+ if(p.ov){var tx=p.ov+"º no geral de "+rated.length;x.font="700 44px "+FN;var bw=x.measureText(tx).width+60;x.fillStyle="#FD6724";x.fillRect(540-bw/2,90+lh+250,bw,72);x.fillStyle="#1E0A00";x.fillText(tx,540,90+lh+302)}
+ T.forEach(function(t,i){var d=p.t[t.k],y=1020+i*160;x.fillStyle="rgba(204,212,199,.3)";x.fillRect(90,y-90,900,3);x.textAlign="left";x.fillStyle="#CCD4C7";x.font="600 46px "+FN;x.fillText(t.n,90,y);x.fillStyle="#FD6724";x.font="600 38px "+FN;x.fillText(d.best!=null?d.rank+"º de "+d.of+" atletas":"sem registro",90,y+50);x.textAlign="right";x.fillStyle="#fff";x.font="700 84px "+FN;x.fillText(d.best!=null?f(d.best,t)+" "+t.u:"—",990,y+25)});
+ x.textAlign="center";x.fillStyle="#CCD4C7";x.font="600 34px "+FN;x.fillText("Resultado do tryout · melhor das duas tentativas",540,1840);
+ var u=c.toDataURL("image/png");document.getElementById("cardbox").innerHTML='<img src="'+u+'" alt="Cartão de resultado de '+p.name+'" style="max-width:260px;width:100%;border-radius:6px;display:block;margin:12px 0 8px"><a class="dl" href="'+u+'" download="resultado-sabres-'+p.n+'.png">Baixar imagem</a> <span class="rk">Se o download não iniciar, segure a imagem para salvar.</span>'})}
+window.onhashchange=function(){var m=/^#atleta-(\d+)$/.exec(location.hash);if(m&&P[m[1]-1]&&+m[1]!=sel){sel=+m[1];if(!P[sel-1].has)flt="all";chips();roster();detail();show("A")}};
+sel=rated[0].n;var m0=/^#atleta-(\d+)$/.exec(location.hash);if(m0&&P[m0[1]-1]){sel=+m0[1];if(!P[sel-1].has)flt="all"}chips();roster();detail();
 </script>
 </body>
 </html>
