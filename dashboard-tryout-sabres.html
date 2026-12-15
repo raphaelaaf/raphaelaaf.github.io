@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Tryout Ceará Sabres — Resultados por atleta</title>
-<meta name="claude:search" content="Dashboard dos resultados do tryout do Ceará Sabres, time de futebol americano de Fortaleza. Lista os 60 inscritos por nome e mostra, para cada atleta, L Drill, 5/10/5, salto em distância, apoio e sprint de 40 jardas, com posição no grupo. Também tem uma tabela comparativa ordenável. Parecido com uma planilha de combine.">
+<meta name="claude:search" content="Dashboard dos resultados do tryout do Ceará Sabres, time de futebol americano de Fortaleza. Lista os 60 inscritos por nome e mostra, para cada atleta, L Drill, 5/10/5, salto em distância, apoio e sprint de 40 jardas, com posição no grupo. Também tem o Top 10 do índice geral e uma tabela comparativa ordenável. Parecido com uma planilha de combine.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap">
 <style>
 :root{--bg:#EDEFEB;--surf:#FAFBF9;--ink:#24121F;--mute:#66606A;--line:#CCD4C7;--green:#542052;--flag:#FD6724;--red:#B8392A;--sel:#542052;--selink:#FAFBF9;--dot:#A9B3A5;
@@ -22,7 +22,7 @@ h1{font:700 clamp(30px,6vw,48px)/1 var(--disp);margin:0 0 4px;letter-spacing:.01
 .kpi{flex:1 1 150px;padding:12px 16px 12px 0}
 .kpi b{display:block;font:700 40px/1 var(--disp);color:var(--green)}
 .kpi span{color:var(--mute);font-size:14px}
-.tabs{display:flex;gap:8px;margin-bottom:16px}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
 .tabs button,.chips button{font:600 15px var(--body);padding:8px 14px;border:1px solid var(--line);background:var(--surf);color:var(--ink);border-radius:6px;cursor:pointer}
 .tabs button[aria-pressed=true],.chips button[aria-pressed=true]{background:var(--sel);color:var(--selink);border-color:var(--sel)}
 button:focus-visible,input:focus-visible,tr:focus-visible,li:focus-visible{outline:3px solid var(--flag);outline-offset:2px}
@@ -80,6 +80,7 @@ td.best{font-weight:600;color:var(--green)}
 .sum{font-size:17px;margin:12px 0 0;padding:12px;border-left:4px solid var(--green);background:var(--bg)}
 .cg{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px}.cg label{display:grid;gap:4px;font-size:14px;color:var(--mute)}.cg select{font:16px var(--body);padding:8px;border:1px solid var(--line);border-radius:6px;background:var(--surf);color:var(--ink)}@media(max-width:560px){.cg{grid-template-columns:1fr}}
 .ct{min-width:0;font-size:16px}.ct th{cursor:default;position:static}.ct td.w{background:var(--flag);color:#1E0A00;font-weight:600}
+.tp{min-width:720px}.tp th:nth-child(2),.tp td:nth-child(2){text-align:left}.tp td:first-child,.tp th:first-child{text-align:center;width:56px}.tp .pos{font:700 28px/1 var(--disp);color:var(--green)}.tp tbody tr{cursor:pointer}.tp tbody tr:hover{background:var(--bg)}.tp td small{display:block;color:var(--mute);font-size:12px}.tp td.w small{color:#1E0A00}.tp td.avg{font-weight:600}
 </style>
 </head>
 <body>
@@ -89,6 +90,7 @@ td.best{font-weight:600;color:var(--green)}
 <div class="kpis" id="kpis"></div>
 <div class="tabs" role="group" aria-label="Visão">
 <button id="tA" aria-pressed="true">Por atleta</button>
+<button id="tT" aria-pressed="false">Top 10</button>
 <button id="tC" aria-pressed="false">Comparativo</button>
 <button id="tG" aria-pressed="false">Gráficos</button>
 <button id="tK" aria-pressed="false">Comparar</button>
@@ -101,6 +103,7 @@ td.best{font-weight:600;color:var(--green)}
 </div>
 <div class="card ath" id="det"></div>
 </div>
+<div id="vT" hidden></div>
 <div id="vC" hidden>
 <div class="tw"><table id="tbl"></table></div>
 <p class="note">Clique em um atleta para abrir o detalhe. Cabeçalhos ordenam a tabela. Verde marca o melhor resultado de cada teste.</p>
@@ -153,15 +156,20 @@ function table(){var cols=[["name","Atleta"],["g","Grupo"],["ld","L Drill (s)"],
  var h="<thead><tr>"+cols.map(function(c){return '<th data-k="'+c[0]+'"'+(c[0]==sk?' aria-sort="'+(sd>0?"ascending":"descending")+'"':'')+'>'+c[1]+'</th>'}).join("")+"</tr></thead><tbody>";
  h+=l.map(function(p){return '<tr tabindex="0" data-n="'+p.n+'"><td>'+p.name+'</td><td>'+p.g+'</td>'+T.map(function(t){var d=p.t[t.k];return '<td'+(d.best!=null&&d.best==t.bestAll?' class="best"':'')+'>'+f(d.best,t)+'</td>'}).join("")+'<td>'+(p.ov?p.ov+"º":"—")+'</td></tr>'}).join("")+"</tbody>";
  document.getElementById("tbl").innerHTML=h}
-function show(v){["A","C","G","K"].forEach(function(k){document.getElementById("v"+k).hidden=v!=k;document.getElementById("t"+k).setAttribute("aria-pressed",v==k)});if(v=="C")table();if(v=="G")graf();if(v=="K")cmp()}
+function show(v){["A","T","C","G","K"].forEach(function(k){document.getElementById("v"+k).hidden=v!=k;document.getElementById("t"+k).setAttribute("aria-pressed",v==k)});if(v=="T")topo();if(v=="C")table();if(v=="G")graf();if(v=="K")cmp()}
 function pick(n){sel=+n;hset(n);roster();detail();show("A");if(window.innerWidth<=820)document.getElementById("det").scrollIntoView({block:"start"})}
-document.getElementById("tA").onclick=function(){show("A")};document.getElementById("tC").onclick=function(){show("C")};document.getElementById("tG").onclick=function(){show("G")};document.getElementById("tK").onclick=function(){ca=P[sel-1].has?sel:rated[0].n;cb="best";show("K")};
+document.getElementById("tA").onclick=function(){show("A")};document.getElementById("tT").onclick=function(){show("T")};document.getElementById("tC").onclick=function(){show("C")};document.getElementById("tG").onclick=function(){show("G")};document.getElementById("tK").onclick=function(){ca=P[sel-1].has?sel:rated[0].n;cb="best";show("K")};
 document.getElementById("q").oninput=function(e){qs=e.target.value.trim().toLowerCase();roster()};
 document.getElementById("chips").onclick=function(e){var b=e.target.closest("button");if(b){flt=b.dataset.f;chips();roster()}};
 document.getElementById("roster").onclick=function(e){var li=e.target.closest("li[data-n]");if(li)pick(li.dataset.n)};
 document.getElementById("roster").onkeydown=function(e){var li=e.target.closest("li[data-n]");if(li&&(e.key=="Enter"||e.key==" ")){e.preventDefault();pick(li.dataset.n)}};
 document.getElementById("tbl").onclick=function(e){var th=e.target.closest("th");if(th){var k=th.dataset.k;sd=(k==sk)?-sd:1;sk=k;table();return}var tr=e.target.closest("tr[data-n]");if(tr)pick(tr.dataset.n)};
 document.getElementById("tbl").onkeydown=function(e){var tr=e.target.closest("tr[data-n]");if(tr&&e.key=="Enter")pick(tr.dataset.n)};
+function topo(){var l=rated.slice(0,10),h='<div class="card"><h3>Índice geral — Top 10 atletas</h3><p class="rk" style="margin:0 0 14px">O índice é a média das posições do atleta nos cinco testes (melhor das duas tentativas). Quanto menor a média, melhor. Entram só atletas com ao menos 4 testes ('+rated.length+' no total). Em laranja, posições entre os 3 primeiros de cada teste.</p><div class="tw"><table class="ct tp"><thead><tr><th>Pos.</th><th>Atleta</th><th>Grupo</th>'+T.map(function(t){return '<th>'+t.n+'</th>'}).join('')+'<th>Média de posições</th></tr></thead><tbody>';
+ h+=l.map(function(p){return '<tr tabindex="0" data-n="'+p.n+'"><td class="pos">'+p.ov+'º</td><td>'+p.name+'</td><td>'+p.g+'</td>'+T.map(function(t){var d=p.t[t.k];return d.best==null?'<td>—</td>':'<td class="'+(d.rank<=3?'w':'')+'">'+d.rank+'º<small>'+f(d.best,t)+' '+t.u+'</small></td>'}).join('')+'<td class="avg">'+p.avg.toFixed(2).replace('.',',')+'</td></tr>'}).join('');
+ document.getElementById("vT").innerHTML=h+'</tbody></table></div><p class="note">Clique em um atleta para abrir o detalhe. A lista completa fica na aba Comparativo, coluna "Posição geral".</p></div>'}
+document.getElementById("vT").onclick=function(e){var tr=e.target.closest("tr[data-n]");if(tr)pick(tr.dataset.n)};
+document.getElementById("vT").onkeydown=function(e){var tr=e.target.closest("tr[data-n]");if(tr&&e.key=="Enter")pick(tr.dataset.n)};
 var gt="sp";
 function pc(p,t){var d=p.t[t.k];return d.best==null?null:d.of>1?(d.of-d.rank)/(d.of-1):1}
 function radar(p){var cx=140,cy=120,R=80,L=["L Drill","5/10/5","Salto","Apoio","Sprint"],pts=[],ax="",lb="";
